@@ -18,6 +18,8 @@ const ChatPage = () => {
   ]);
   const [input, setInput] = useState("");
   const [loading, setLoading] = useState(false);
+  const [isStreaming, setIsStreaming] = useState(false);
+
 
   const navigate = useNavigate();
 
@@ -25,6 +27,8 @@ const ChatPage = () => {
     e.preventDefault();
     if (!input.trim()) return;
     setLoading(true);
+    setIsStreaming(true);
+
  
     setMessages((prev) => [...prev, { question: input, Ai_response: "" }]);
 
@@ -71,17 +75,43 @@ const ChatPage = () => {
       ]);
     } finally {
       setLoading(false);
+      setIsStreaming(false);
     }
   };
 
   const formatResponse = (text) => {
-    return text
-      .replace(/For More Reference:/g, "\n\nFor More Reference:\n")
-      .replace(/•/g, "\n•")
-      .replace(/\. /g, ".\n")
-      .replace(/- /g, "\n -")
-      .trim();
-  };
+  if (!text) return "";
+
+  return text
+    // normalize line breaks
+    .replace(/\r\n/g, "\n")
+
+    // fix missing spaces between words
+    .replace(/([a-z])([A-Z])/g, "$1 $2")
+
+    // handle known headings ONLY (safe)
+    .replace(/SHOW TITLE/gi, "\n\nSHOW TITLE\n")
+    .replace(/HOST INTRO/gi, "\n\nHOST INTRO\n")
+    .replace(/MAIN SCRIPT/gi, "\n\nMAIN SCRIPT\n")
+    .replace(/TRANSITION/gi, "\n\nTRANSITION\n")
+    .replace(/SOUND CUE/gi, "\n\nSOUND CUE\n")
+    .replace(/OUTRO/gi, "\n\nOUTRO\n")
+    .replace(/CALL TO ACTION/gi, "\n\nCALL TO ACTION\n")
+
+    // numbered points on new line
+    .replace(/(\d+\.)/g, "\n$1 ")
+
+    // sentences as paragraphs
+    .replace(/\. /g, ".\n\n")
+
+    // bullets
+    .replace(/•/g, "\n• ")
+
+    // clean extra newlines
+    .replace(/\n{3,}/g, "\n\n")
+
+    .trim();
+};
 
   return (
     <div className="chat-page container-fluid py-3">
@@ -119,12 +149,9 @@ const ChatPage = () => {
                     {msg.Ai_response && (
                       <div
                         className="whitespace-pre-line text-left"
-                        style={{
-                          whiteSpace: "pre-wrap",
-                          lineHeight: "1.6",
-                        }}
+          
                       >
-                        {formatResponse(msg.Ai_response)}
+                        {isStreaming ? msg.Ai_response : formatResponse(msg.Ai_response)}
                       </div>
                     )}
                   </div>
